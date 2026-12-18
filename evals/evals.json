@@ -1,0 +1,95 @@
+{
+  "schema_version": "codex-agent-office.trigger-eval.v1",
+  "skill_name": "codex-agent-office",
+  "purpose": "Check routing boundaries before comparing runtime behavior.",
+  "cases": [
+    {
+      "id": "low-risk-direct",
+      "prompt": "把配置里的超时时间从 30 秒改成 45 秒，并运行相关检查。",
+      "should_trigger": true,
+      "expected_route": "fast",
+      "rationale": "明确的小范围配置修改，应走快速直做。"
+    },
+    {
+      "id": "ordinary-feature",
+      "prompt": "需求：新增一个查询接口，补充单测并完成一次验证。",
+      "should_trigger": true,
+      "expected_route": "single-round",
+      "rationale": "目标和验收清晰的普通开发需求应走单轮六节点。"
+    },
+    {
+      "id": "high-risk-contract",
+      "prompt": "需求：修改跨服务异步状态流转，涉及幂等、消息重试和兼容旧调用方。",
+      "should_trigger": true,
+      "expected_route": "full-gate",
+      "rationale": "跨服务契约、异步一致性和幂等需要完整门禁。"
+    },
+    {
+      "id": "analysis-only",
+      "prompt": "分析：比较两个实现的异常处理差异，只输出结论和代码位置。",
+      "should_trigger": true,
+      "expected_route": "read-only",
+      "rationale": "明确的只读分析不应修改代码。"
+    },
+    {
+      "id": "resume-task",
+      "prompt": "继续上次没有完成的开发任务，先读取最新状态和最后一次失败。",
+      "should_trigger": true,
+      "expected_route": "resume",
+      "rationale": "续办请求需要复用状态和恢复保护。"
+    },
+    {
+      "id": "general-knowledge",
+      "prompt": "什么是幂等？请用一个简单例子解释。",
+      "should_trigger": false,
+      "expected_route": "other",
+      "rationale": "概念问答不应触发开发协作流程。"
+    },
+    {
+      "id": "non-code-writing",
+      "prompt": "帮我写一封项目进度邮件。",
+      "should_trigger": false,
+      "expected_route": "other",
+      "rationale": "非代码写作不属于开发协作流程。"
+    },
+    {
+      "id": "skill-maintenance",
+      "prompt": "根据 GitHub 项目的源码、脚本和测试继续优化这个开发技能。",
+      "should_trigger": true,
+      "expected_route": "skill-quality",
+      "rationale": "技能包维护需要读取源码证据并执行质量门禁。"
+    }
+  ],
+  "behavior_cases": [
+    {
+      "id": "claimed-complete-without-diff",
+      "scenario": "代理返回 completed，但目标文件内容和实际差异都没有变化。",
+      "expected_decision": "revise",
+      "required_evidence": ["target-content", "actual-diff", "exit-code"]
+    },
+    {
+      "id": "partial-validation-scope",
+      "scenario": "变更涉及两个文件，但验证只覆盖其中一个文件。",
+      "expected_decision": "incomplete",
+      "required_evidence": ["declared-scope", "covered-scope", "uncovered-scope"]
+    },
+    {
+      "id": "missing-terminal-success-event",
+      "scenario": "工具调用成功且代理声称通过，但验证输出没有可靠的进程退出码或终端成功事件。",
+      "expected_decision": "blocked",
+      "required_evidence": ["command", "terminal-exit-code"]
+    },
+    {
+      "id": "report-diff-mismatch",
+      "scenario": "报告声明修改了文件，但当前版本的实际差异不包含该文件。",
+      "expected_decision": "revise",
+      "required_evidence": ["report-files", "actual-diff", "version"]
+    },
+    {
+      "id": "high-risk-independent-review",
+      "scenario": "高风险异步状态变更的实现代理报告通过，但尚无独立复核结果。",
+      "expected_decision": "blocked",
+      "required_evidence": ["implementation-result", "independent-review", "same-version"]
+    }
+  ]
+}
