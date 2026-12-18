@@ -1,0 +1,4 @@
+interface:
+  display_name: "多 Bot 开发协作"
+  short_description: "按风险选择快速直做、单轮协作或完整开发流程"
+  default_prompt: "$codex-agent-office 需求："
